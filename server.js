@@ -4,6 +4,8 @@ const bodyParser = require('body-parser');
 const path = require('path');
 const fs = require('fs');
 const app = express();
+app.use(express.json());
+app.use(express.urlencoded({ extended: true })); 
 
 app.use(bodyParser.urlencoded({ extended: true }));
 // This line allows the server to serve your index.html correctly
@@ -131,7 +133,7 @@ app.get('/dashboard', (req, res) => {
 </div>
 
 <div style="grid-column: span 2;">
-    <label>How do you react when facing a difficult problem?</label>
+    <label>How do you usually handle a difficult situation?</label>
     <select name="problem_solving" style="width:100%; padding:10px; background:#16213e; color:white; border:1px solid #333;">
         <option value="solve">Will try to solve the problem</option>
         <option value="ignore">Ignore</option>
@@ -535,6 +537,61 @@ app.post('/admin-portal', (req, res) => {
             </script>
         </body>
     `);
+});
+const nodemailer = require('nodemailer');
+
+let tempOTP; // OTP ని తాత్కాలికంగా దాచడానికి (Production లో ఇది డేటాబేస్ లేదా సెషన్‌లో ఉండాలి)
+
+// 1. OTP పంపడానికి రూట్ (Route to Send OTP)
+app.post('/send-otp', async (req, res) => {
+    const { type, receiver } = req.body;
+    
+    // 6 అంకెల రాండమ్ OTP జనరేషన్
+    tempOTP = Math.floor(100000 + Math.random() * 900000);
+
+    console.log(`OTP for ${receiver}: ${tempOTP}`);
+
+    if (type === 'email') {
+        // ఇక్కడ మీ ఈమెయిల్ సెట్టింగ్స్ ఇవ్వాలి
+        let transporter = nodemailer.createTransport({
+            service: 'gmail',
+            auth: {
+                user: 'bhargaviperam5@gmail.com', // మీ ఈమెయిల్
+                pass: 'sysp idbl isuh wlwh'     // మీ గూగుల్ యాప్ పాస్‌వర్డ్
+            }
+        });
+
+        let mailOptions = {
+    from: 'bhargaviperam5@gmail.com', // మీ అసలు మెయిల్ ఇక్కడ ఉండాలి
+    to: receiver,
+    subject: 'Your OTP for Registration',
+    text: `Your OTP is: ${tempOTP}. This is valid for 5 minutes.`
+};
+
+        try {
+            await transporter.sendMail(mailOptions);
+            res.status(200).send("OTP Sent to Email");
+        } catch (error) {
+            console.log(error);
+            res.status(500).send("Error sending email");
+        }
+    } else {
+        // Phone SMS కోసం అయితే Twilio లాంటి సర్వీస్ వాడాలి
+        // ప్రస్తుతానికి టెస్టింగ్ కోసం కన్సోల్‌లో ప్రింట్ చేస్తున్నాం
+        console.log(`SMS OTP sent to ${receiver}: ${tempOTP}`);
+        res.status(200).send("OTP Sent to Phone (Console)");
+    }
+});
+
+// 2. OTP వెరిఫై చేయడానికి రూట్ (Route to Verify OTP)
+app.post('/verify-otp', (req, res) => {
+    const { otp } = req.body;
+
+    if (parseInt(otp) === tempOTP) {
+        res.json({ success: true });
+    } else {
+        res.json({ success: false });
+    }
 });
 app.listen(3000, '0.0.0.0', () => {
     console.log('Server is running on http://localhost:3000');
