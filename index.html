@@ -70,36 +70,43 @@
         </div>
         <div class="about-text">
             <h2>About</h2>
-        <div style="margin-bottom: 60px; color: #d1d1d1; font-size: 1.05rem; text-align: justify;">
-            <p style="margin-top: 10px; font-size: 0.95rem; color: #ccc;">
-                Our platform utilizes a <strong>Multi-Model Ensemble</strong> technique. By processing data through <strong>Artificial Neural Networks (ANN)</strong>, we simulate human-like pattern recognition to detect subtle irregularities in sleep cycles. Simultaneously, <strong>Random Forest</strong> and <strong>Support Vector Machines (SVM)</strong> handle high-dimensional physiological data to ensure that factors like blood pressure and stress levels are weighted accurately, reducing the margin of error significantly compared to traditional manual screening.
-            </p>
-        </div>
+            <div style="margin-bottom: 60px; color: #d1d1d1; font-size: 1.05rem; text-align: justify;">
+                <p style="margin-top: 10px; font-size: 0.95rem; color: #ccc;">
+                    Our platform utilizes a <strong>Multi-Model Ensemble</strong> technique.
+                </p>
+            </div>
         </div>
     </section>
 
     <div id="overlay" class="overlay" onclick="closeModals()"></div>
 
     <div id="regModal" class="modal">
-    <h2>Register</h2>
-    <form action="/register" method="POST">
-        <input type="text" name="name" placeholder="Full Name" required>
-        
-        <input type="email" name="email" placeholder="Email Address" required>
-        
-        <input type="tel" name="phone" placeholder="Phone Number (10 digits)" 
-               pattern="[0-9]{10}" title="Please enter exactly 10 digits" required>
-        
-        <input type="password" name="password" 
-               placeholder="Password (Min 8 chars, 1 Num, 1 Symbol)" 
-               pattern="^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$"
-               title="Must be at least 8 characters, include a letter, a number, and a symbol (@$!%*#?&)"
-               required>
-        
-        <button type="submit" class="submit-btn">CREATE ACCOUNT</button>
-    </form>
-    <div class="switch-text">Already have an account? <a href="javascript:void(0)" onclick="switchModal('loginModal')">Login</a></div>
-</div>
+        <h2>Register</h2>
+        <form id="registrationForm" action="/register" method="POST">
+            <input type="text" name="name" placeholder="Full Name" required>
+            
+            <div style="display: flex; gap: 5px; margin-bottom: 10px;">
+                <input type="email" id="regEmail" name="email" placeholder="Email Address" required style="flex: 1; margin: 0;">
+                <button type="button" onclick="sendOTP('email')" style="background:#3498db; color:white; border:none; padding:0 10px; border-radius:5px; cursor:pointer; font-size:0.8rem;">Send OTP</button>
+            </div>
+            
+            <div style="display: flex; gap: 5px; margin-bottom: 10px;">
+                <input type="tel" id="regPhone" name="phone" placeholder="Phone Number" pattern="[0-9]{10}" required style="flex: 1; margin: 0;">
+                <button type="button" onclick="sendOTP('phone')" style="background:#3498db; color:white; border:none; padding:0 10px; border-radius:5px; cursor:pointer; font-size:0.8rem;">Send OTP</button>
+            </div>
+
+            <input type="password" name="password" placeholder="Password (Min 8 chars)" required>
+
+            <div id="otpInputSection" style="display:none; margin-top: 15px; border: 1px dashed #f39c12; padding: 15px; border-radius: 8px; background: #fdfaf4;">
+                <p style="font-size: 0.85rem; color: #333; margin-bottom: 10px;">Enter the 6-digit OTP sent to you:</p>
+                <input type="text" id="otpValue" placeholder="Enter OTP" style="margin-bottom: 10px;">
+                <button type="button" onclick="verifyOTP()" class="submit-btn" style="background: #2ecc71; margin: 0;">VERIFY & REGISTER</button>
+            </div>
+
+            <button type="submit" id="mainSubmitBtn" class="submit-btn">CREATE ACCOUNT</button>
+        </form>
+        <div class="switch-text">Already have an account? <a href="javascript:void(0)" onclick="switchModal('loginModal')">Login</a></div>
+    </div>
 
     <div id="loginModal" class="modal">
         <h2>Login</h2>
@@ -116,14 +123,54 @@
             document.getElementById(id).style.display = 'block';
             document.getElementById('overlay').style.display = 'block';
         }
+
         function closeModals() {
             document.getElementById('regModal').style.display = 'none';
             document.getElementById('loginModal').style.display = 'none';
             document.getElementById('overlay').style.display = 'none';
         }
+
         function switchModal(id) { 
             closeModals(); 
             setTimeout(() => openModal(id), 100); 
+        }
+
+        function sendOTP(type) {
+            const value = (type === 'email') ? document.getElementById('regEmail').value : document.getElementById('regPhone').value;
+            if(!value) { alert("Please enter " + type + " first!"); return; }
+
+            fetch('/send-otp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ type: type, receiver: value })
+            })
+            .then(res => {
+                if(res.ok) {
+                    document.getElementById('otpInputSection').style.display = 'block';
+                    document.getElementById('mainSubmitBtn').style.display = 'none';
+                    alert("OTP has been sent to your " + type);
+                } else {
+                    alert("Error sending OTP!");
+                }
+            });
+        }
+
+        function verifyOTP() {
+            const otp = document.getElementById('otpValue').value;
+            fetch('/verify-otp', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ otp: otp })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if(data.success) {
+                    alert("Verified!");
+                    document.getElementById('registrationForm').submit();
+                } else {
+                    alert("Invalid OTP!");
+                }
+            });
         }
     </script>
 </body>
